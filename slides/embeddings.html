@@ -2332,33 +2332,32 @@ python scripts/make_synthetic.py</pre>
     <h2>Por dónde seguir</h2>
   </div>
   <div class="fill">
-    <div class="cols c2">
-      <div class="vlist">
-        <div class="card">
-          <h3>Multimodal</h3>
-          <p class="small" style="color:var(--ink-soft)">CLIP y sus descendientes ponen imágenes y texto en el <em>mismo</em> espacio. Buscar fotos escribiendo, clasificar sin ejemplos. Todo lo de hoy aplica; solo cambia de dónde vienen los pares.</p>
-        </div>
-        <div class="card">
-          <h3>Autosupervisado</h3>
-          <p class="small" style="color:var(--ink-soft)">SimCLR, DINO: los positivos son dos augmentations de la misma imagen, sin etiquetas. Ahí el diseño de augmentations no es un detalle, <strong>es el modelo entero</strong>.</p>
-        </div>
+    <div class="cols c3" style="gap:16px;align-items:stretch">
+      <div class="card">
+        <h3>Imagen y texto juntos (CLIP)</h3>
+        <p class="small" style="color:var(--ink-soft);margin-top:6px">Dos redes, una para fotos y otra para texto, entrenadas para que una foto y su descripción caigan en el mismo punto. Así buscas fotos escribiendo “perro en la playa”, o clasificas comparando la foto contra “una foto de un gato”. Es contrastive como en la sesión 1: el par positivo es (foto, su pie de foto).</p>
       </div>
-      <div class="vlist">
-        <div class="card">
-          <h3>Escala</h3>
-          <p class="small" style="color:var(--ink-soft)">Con millones de identidades, la matriz de ArcFace no cabe en memoria: softmax parcial, clases en shards, o de vuelta a las pérdidas por pares. El problema del muestreo regresa por otra puerta.</p>
-        </div>
-        <div class="card">
-          <h3>Destilación y cuantización</h3>
-          <p class="small" style="color:var(--ink-soft)">Meter el modelo en un teléfono o en una cámara: embeddings de 64 dimensiones en int8, con una caída de recall que hay que medir, no suponer.</p>
-        </div>
+      <div class="card">
+        <h3>Sin etiquetas (autosupervisado)</h3>
+        <p class="small" style="color:var(--ink-soft);margin-top:6px">El positivo es la misma foto con dos augmentations distintas, por ejemplo otro recorte y otro color; el negativo, cualquier otra foto. Así se entrenó DINOv2, el del punto extra. Aquí las augmentations deciden qué aprende el modelo a ignorar.</p>
+      </div>
+      <div class="card">
+        <h3>Entrenar con millones de identidades</h3>
+        <p class="small" style="color:var(--ink-soft);margin-top:6px">ArcFace tiene un prototipo por identidad: con 10 millones de personas, la matriz W ya no cabe en una GPU. Se reparte entre varias GPUs, o en cada batch se usa solo una muestra de prototipos.</p>
+      </div>
+      <div class="card">
+        <h3>Buscar entre millones de vectores</h3>
+        <p class="small" style="color:var(--ink-soft);margin-top:6px">Comparar contra todos sirve hasta ~100 000 vectores. Más allá, una base vectorial (pgvector, Qdrant, Milvus) usa un índice como HNSW: un grafo donde saltas de vecino en vecino hacia la query. Responde en milisegundos, pero a veces se le escapa el mejor vecino.</p>
+      </div>
+      <div class="card">
+        <h3>Modelos para un teléfono o una cámara</h3>
+        <p class="small" style="color:var(--ink-soft);margin-top:6px">Un modelo chico aprende a imitar los embeddings de uno grande (destilación) y los números se guardan con menos bits (cuantización). Hay que medir cuánto recall se pierde, no suponerlo.</p>
+      </div>
+      <div class="card">
+        <h3>Varios prototipos por identidad</h3>
+        <p class="small" style="color:var(--ink-soft);margin-top:6px">Un solo prototipo obliga a todas las fotos de una persona a juntarse en un punto, aunque se vean muy distintas: con y sin lentes, de frente y de perfil. Con varios prototipos por identidad (sub-center ArcFace), cada foto se compara contra el más cercano de los suyos. De paso aguanta mejor las etiquetas ruidosas: las fotos mal etiquetadas se juntan en un centro aparte.</p>
       </div>
     </div>
-    <div class="card" style="margin-top:16px">
-      <h3>Bases de datos vectoriales</h3>
-      <p class="small" style="color:var(--ink-soft)">Con millones de embeddings ya no se compara contra todos: pgvector (dentro de Postgres), Qdrant, Milvus o Elasticsearch guardan los vectores con un índice aproximado, casi siempre HNSW, y responden en milisegundos. El índice tiene su propio recall, y al cambiar de modelo hay que re-indexar todo. Hasta ~100 000 vectores, una multiplicación de matrices basta.</p>
-    </div>
-    <p class="body" style="margin:24px auto 0;text-align:center;max-width:76ch">Todo lo anterior se apoya en lo mismo que vimos: <strong>un vector normalizado, un coseno y un umbral que alguien tiene que elegir.</strong></p>
   </div>
 </section>
 
